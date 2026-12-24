@@ -1,5 +1,5 @@
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageFilter, ImageOps
 
 # How much room the square crop leaves around the object: crop side = object bounding box x margin, so the
 # object spans 1 / margin of the image. Renders of single objects work best tight; photos with a looser crop.
@@ -14,9 +14,11 @@ def preprocess_image(image: Image.Image, background_remover, image_size: int = 1
                      crop_margin: float = 1.2) -> Image.Image:
     """Return the RGB image the encoders see.
 
-    Resize so the short side is ``image_size``; if the image has no real alpha, ``background_remover`` (BiRefNet)
-    predicts one; erode the alpha by 1 px so no background-coloured fringe survives; crop a square of
-    side ``crop_margin`` x the object's bounding box; resize to ``image_size``; composite on black."""
+    Apply the EXIF orientation, so a phone photo is upright; resize so the short side is ``image_size``; if the
+    image has no real alpha, ``background_remover`` (BiRefNet) predicts one; erode the alpha by 1 px so no
+    background-coloured fringe survives; crop a square of side ``crop_margin`` x the object's bounding box; resize
+    to ``image_size``; composite on black."""
+    image = ImageOps.exif_transpose(image)
     width, height = image.size
     scale = image_size / min(width, height)
     image = image.resize((max(1, int(round(width * scale))), max(1, int(round(height * scale)))), Image.LANCZOS)
